@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Word</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Cairo:wght@400;600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one big drop zone as the whole page's job, bold color blocks, EN/AR switch. Single bold theme by choice. */
+:root{--ink:#14213d;--paper:#f4f1ff;--blue:#2f5bff;--sun:#ffc531;--coral:#ff5a3c;--green:#12a05c;
+--display:"Bricolage Grotesque","Cairo",system-ui,sans-serif;--body:"DM Sans","Cairo",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--body)}
+:lang(ar){font-family:"Cairo",system-ui,sans-serif}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance}
+:lang(ar) h1,:lang(ar) h2,:lang(ar) h3{font-family:"Cairo",sans-serif;font-weight:800;line-height:1.35}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+html[lang="en"] [data-l="ar"],html[lang="ar"] [data-l="en"]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.btn{display:inline-block;font:700 1.05rem var(--body);padding:.9rem 1.6rem;border:3px solid var(--ink);border-radius:999px;background:var(--sun);color:var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{border-bottom:3px solid var(--ink);background:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;max-width:860px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font:800 1.25rem var(--display)}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;border:3px solid var(--ink);font:800 .8rem var(--display)}
+.lang{font:700 .95rem var(--body);background:var(--ink);color:#fff;border:0;border-radius:999px;padding:.5rem 1.1rem;cursor:pointer}
+.hero{background:var(--blue);color:#fff;border-bottom:3px solid var(--ink);padding:44px 0 56px}
+.hero h1{font-size:clamp(2.1rem,6vw,3.6rem);font-weight:800}
+.hero p{margin-top:14px;font-size:1.15rem;max-width:34em}
+.hero em{font-style:normal;background:var(--sun);color:var(--ink);padding:0 .2em;border-radius:.2em}
+</style>
+<header><div class="bar">
+  <div class="logo"><span class="mark">W</span><span data-l="en">PDF to Word</span><span data-l="ar">من PDF إلى Word</span></div>
+  <button class="lang" id="langBtn" type="button" aria-label="Switch language"><span data-l="en">العربية</span><span data-l="ar">English</span></button>
+</div></header>
+<section class="hero"><div class="wrap">
+  <h1><span data-l="en">Turn a PDF into an editable <em>Word</em> file.</span><span data-l="ar">حوّل ملف PDF إلى ملف <em>Word</em> قابل للتعديل.</span></h1>
+  <p><span data-l="en">Free, no sign-up. Your file is converted inside your browser and never uploaded anywhere.</span><span data-l="ar">مجاني وبدون تسجيل. يتم التحويل داخل متصفحك ولا يُرفع ملفك إلى أي مكان.</span></p>
+</div></section>
+
+<style>
+main{padding:40px 0 20px}
+.drop{display:block;border:4px dashed var(--ink);border-radius:26px;background:#fff;padding:48px 20px;text-align:center;cursor:pointer;box-shadow:6px 6px 0 var(--ink);transition:background .15s}
+.drop.over{background:#fff3c4}
+.drop h2{font-size:1.7rem;margin-bottom:8px}
+.drop small{display:block;margin-top:10px;opacity:.75}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--coral);outline-offset:4px}
+#status{margin-top:28px;display:none;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:22px;box-shadow:6px 6px 0 var(--ink)}
+.bar2{height:16px;border:3px solid var(--ink);border-radius:99px;background:var(--paper);overflow:hidden;margin:12px 0}
+.bar2 i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+#fname{font-weight:700;word-break:break-all}
+#msg{margin:6px 0 14px}
+#msg.err{color:#b3261e;font-weight:700}
+#preview{max-height:220px;overflow:auto;background:var(--paper);border:3px dashed var(--ink);border-radius:12px;padding:14px;margin-top:16px;white-space:pre-wrap;font-size:.95rem}
+.notes{margin:36px 0 56px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.notes div{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:18px}
+.notes h3{font-size:1.1rem;margin-bottom:6px}
+.notes p{font-size:.95rem}
+@media(max-width:700px){.notes{grid-template-columns:1fr}}
+footer{border-top:3px solid var(--ink);padding:22px 0;text-align:center;background:#fff}
+</style>
+<main><div class="wrap">
+  <label class="drop" id="drop" for="file">
+    <h2><span data-l="en">Drop your PDF here</span><span data-l="ar">أفلت ملف PDF هنا</span></h2>
+    <span class="btn" aria-hidden="true"><span data-l="en">Choose a PDF</span><span data-l="ar">اختر ملف PDF</span></span>
+    <small><span data-l="en">or drag and drop. Files up to about 50 MB work best.</span><span data-l="ar">أو اسحب وأفلت. الملفات حتى ٥٠ ميغابايت تعمل بأفضل شكل.</span></small>
+    <input id="file" type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <div id="status" aria-live="polite">
+    <div id="fname"></div>
+    <div class="bar2"><i id="prog"></i></div>
+    <p id="msg"></p>
+    <button class="btn" id="dl" type="button" style="display:none"><span data-l="en">Download Word file</span><span data-l="ar">نزّل ملف Word</span></button>
+    <div id="preview" style="display:none"></div>
+  </div>
+
+  <div class="notes">
+    <div><h3><span data-l="en">Private</span><span data-l="ar">خاص</span></h3><p><span data-l="en">Nothing leaves your device.</span><span data-l="ar">لا يغادر أي شيء جهازك.</span></p></div>
+    <div><h3><span data-l="en">Text-based PDFs</span><span data-l="ar">ملفات PDF النصية</span></h3><p><span data-l="en">Works on PDFs with selectable text. Scanned pages need OCR first.</span><span data-l="ar">يعمل مع الملفات التي يمكن تحديد نصها. الصفحات الممسوحة ضوئياً تحتاج OCR أولاً.</span></p></div>
+    <div><h3><span data-l="en">Text only</span><span data-l="ar">النص فقط</span></h3><p><span data-l="en">Keeps text, headings and page breaks. Images and tables are not carried over.</span><span data-l="ar">يحافظ على النص والعناوين وفواصل الصفحات. لا تُنقل الصور والجداول.</span></p></div>
+  </div>
+</div></main>
+<footer><div class="wrap"><span data-l="en">PDF to Word converter</span><span data-l="ar">محوّل PDF إلى Word</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  function set(l){root.lang=l;root.dir=l==='ar'?'rtl':'ltr';document.title=l==='ar'?'من PDF إلى Word':'PDF to Word';try{localStorage.setItem('lang',l)}catch(e){}}
+  var saved=null;try{saved=localStorage.getItem('lang')}catch(e){}
+  if(!saved&&/^ar/i.test(navigator.language||''))saved='ar';
+  if(saved)set(saved);
+  document.getElementById('langBtn').onclick=function(){set(root.lang==='ar'?'en':'ar');if(lastKey)say(lastKey,lastErr)};
+
+  var T={
+    reading:['Reading your PDF…','جارٍ قراءة الملف…'],
+    page:['Converting page ','جارٍ تحويل الصفحة '],
+    building:['Building the Word file…','جارٍ إنشاء ملف Word…'],
+    done:['Done. Your Word file is ready.','تم. ملف Word جاهز.'],
+    empty:['No selectable text found. This looks like a scanned PDF. Run OCR on it first, then try again.','لم يُعثر على نص قابل للتحديد. يبدو أن الملف ممسوح ضوئياً. شغّل OCR عليه أولاً ثم أعد المحاولة.'],
+    bad:['This is not a PDF, or it is damaged or password protected.','هذا ليس ملف PDF، أو أنه تالف أو محمي بكلمة مرور.'],
+    lib:['The converter could not load. Check your internet connection and reload the page.','تعذّر تحميل المحوّل. تحقق من اتصالك بالإنترنت وأعد تحميل الصفحة.'],
+    saved:['Download started.','بدأ التنزيل.'],
+    nosave:['The download did not start. Try again.','لم يبدأ التنزيل. حاول مرة أخرى.']
+  };
+  var lastKey=null,lastErr=false,lastExtra='';
+  var msg=document.getElementById('msg');
+  function say(k,err,extra){lastKey=k;lastErr=!!err;if(extra!==undefined)lastExtra=extra;var i=root.lang==='ar'?1:0;msg.textContent=T[k][i]+(k==='page'?lastExtra:'');msg.className=err?'err':''}
+
+  var drop=document.getElementById('drop'),file=document.getElementById('file'),status=document.getElementById('status');
+  var prog=document.getElementById('prog'),dl=document.getElementById('dl'),prev=document.getElementById('preview'),fname=document.getElementById('fname');
+  var blob=null,outName='converted.docx';
+  ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(ev){var f=ev.dataTransfer&&ev.dataTransfer.files[0];if(f)run(f)});
+  file.addEventListener('change',function(){if(file.files[0])run(file.files[0])});
+
+  function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]}).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
+  var AR=/[֐-ࣿיִ-﷿ﹰ-﻿]/g;
+  function isRtl(s){var a=(s.match(AR)||[]).length,l=(s.match(/[A-Za-z]/g)||[]).length;return a>l}
+
+  async function pageLines(page){
+    var tc=await page.getTextContent(),rows=[];
+    tc.items.forEach(function(it){
+      if(!it.str||!it.str.trim()&&!it.str)return;
+      var h=Math.abs(it.transform[3])||it.height||10;
+      rows.push({s:it.str,x:it.transform[4],y:it.transform[5],h:h,w:it.width||0});
+    });
+    rows.sort(function(a,b){return b.y-a.y});
+    var lines=[];
+    rows.forEach(function(r){
+      var L=lines[lines.length-1];
+      if(L&&Math.abs(L.y-r.y)<Math.max(2,L.h*0.5)){L.items.push(r);L.h=Math.max(L.h,r.h)}
+      else lines.push({y:r.y,h:r.h,items:[r]});
+    });
+    return lines.map(function(L){
+      var joined=L.items.map(function(i){return i.s}).join('');
+      var rtl=isRtl(joined);
+      L.items.sort(function(a,b){return rtl?b.x-a.x:a.x-b.x});
+      var t='',prev=null;
+      L.items.forEach(function(i){
+        if(prev){
+          var gap=rtl?(prev.x-(i.x+i.w)):(i.x-(prev.x+prev.w));
+          if(gap>L.h*0.2&&!/\s$/.test(t)&&!/^\s/.test(i.s))t+=' ';
+        }
+        t+=i.s;prev=i;
+      });
+      return {text:t.replace(/\s+/g,' ').trim(),y:L.y,h:L.h,rtl:rtl};
+    }).filter(function(l){return l.text});
+  }
+
+  function median(a){var s=a.slice().sort(function(x,y){return x-y});return s.length?s[Math.floor(s.length/2)]:11}
+
+  function paragraphs(pages){
+    var all=[];pages.forEach(function(p){p.forEach(function(l){all.push(l.h)})});
+    var body=median(all),out=[];
+    pages.forEach(function(lines,pi){
+      var cur=null,prev=null;
+      lines.forEach(function(l,li){
+        var head=l.h>body*1.25;
+        var gap=prev?prev.y-l.y:0;
+        var newP=!cur||head||cur.head||gap>Math.max(l.h,prev?prev.h:0)*1.7||l.rtl!==cur.rtl;
+        if(newP){cur={text:l.text,h:l.h,rtl:l.rtl,head:head,brk:(li===0&&pi>0)};out.push(cur)}
+        else cur.text+=(l.rtl&&!/[֐-ࣿ]$/.test(cur.text)?' ':' ')+l.text;
+        prev=l;
+      });
+    });
+    return {list:out,body:body};
+  }
+
+  function buildDocx(par,body){
+    var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>';
+    par.forEach(function(p){
+      var size=Math.max(18,Math.min(64,Math.round((p.head?p.h:body)*2)));
+      x+='<w:p><w:pPr>'+(p.brk?'<w:pageBreakBefore/>':'')+(p.rtl?'<w:bidi/>':'')+'<w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/>'+(p.head?'<w:b/><w:bCs/>':'')+(p.rtl?'<w:rtl/>':'')+'<w:sz w:val="'+size+'"/><w:szCs w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+esc(p.text)+'</w:t></w:r></w:p>';
+    });
+    x+='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    var z=new JSZip();
+    z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file('word/document.xml',x);
+    return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  }
+
+  async function run(f){
+    status.style.display='block';dl.style.display='none';prev.style.display='none';blob=null;prog.style.width='0';
+    fname.textContent=f.name;outName=f.name.replace(/\.pdf$/i,'')+'.docx';
+    if(!window.pdfjsLib||!window.JSZip){say('lib',true);return}
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    say('reading');
+    try{
+      var buf=await f.arrayBuffer();
+      var doc=await pdfjsLib.getDocument({data:buf}).promise,pages=[];
+      for(var i=1;i<=doc.numPages;i++){
+        say('page',false,i+' / '+doc.numPages);
+        pages.push(await pageLines(await doc.getPage(i)));
+        prog.style.width=Math.round(i/doc.numPages*90)+'%';
+      }
+      var r=paragraphs(pages);
+      if(!r.list.length){say('empty',true);prog.style.width='0';return}
+      say('building');
+      blob=await buildDocx(r.list,r.body);
+      prog.style.width='100%';
+      prev.textContent=r.list.slice(0,40).map(function(p){return p.text}).join('\n\n');
+      prev.dir='auto';prev.style.display='block';
+      dl.style.display='inline-block';say('done');
+    }catch(e){say('bad',true);prog.style.width='0'}
+  }
+
+  dl.addEventListener('click',async function(){
+    if(!blob)return;
+    try{
+      var d=null;
+      if(window.claude&&window.claude.use){try{d=await window.claude.use('downloads')}catch(e){d=null}}
+      if(d){await d.save({filename:outName,data:blob})}
+      else{
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=outName;
+        document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      }
+      say('saved');
+    }catch(e){say('nosave',true)}
+  });
+})();
+</script>
+</body>
+</html>
